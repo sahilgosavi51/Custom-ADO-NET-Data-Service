@@ -1,0 +1,97 @@
+@BaseUrl = http://localhost:5280
+
+### 1. Disconnected read: Product catalog (Output Cached)
+GET {{BaseUrl}}/api/products?page=1&pageSize=10
+Accept: application/json
+
+###
+
+### 2. Disconnected read with filter: Electronics only (Output Cached separately by query)
+GET {{BaseUrl}}/api/products?category=Electronics&onlyActive=true&page=1&pageSize=10
+Accept: application/json
+
+###
+
+### 3. Connected read: Single product by ID (Output Cached)
+GET {{BaseUrl}}/api/products/1
+Accept: application/json
+
+###
+
+### 4. Connected write: Create product (Invalidates product & report output caches)
+POST {{BaseUrl}}/api/products
+Content-Type: application/json
+
+{
+  "sku": "ACCS-CAM-008",
+  "name": "4K USB-C Webcam",
+  "category": "Accessories",
+  "description": "Autofocus 4K webcam with dual noise-cancelling microphones.",
+  "price": 119.99,
+  "stockQuantity": 25,
+  "isActive": true
+}
+
+###
+
+### 5. Connected write: Update product (Invalidates product & report output caches)
+PUT {{BaseUrl}}/api/products/1
+Content-Type: application/json
+
+{
+  "sku": "ELEC-KB-001",
+  "name": "Mechanical Keyboard TKL (v2)",
+  "category": "Electronics",
+  "description": "Updated hot-swappable mechanical keyboard with PBT keycaps.",
+  "price": 94.99,
+  "stockQuantity": 45,
+  "isActive": true
+}
+
+###
+
+### 6. Transactional multi-table write: Place order (Products + Orders + OrderItems)
+POST {{BaseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerName": "Rohan Verma",
+  "customerEmail": "rohan.verma@example.com",
+  "items": [
+    { "productId": 1, "quantity": 2 },
+    { "productId": 6, "quantity": 1 }
+  ]
+}
+
+###
+
+### 7. Connected read: Get order by ID (Output Cached)
+GET {{BaseUrl}}/api/orders/1
+Accept: application/json
+
+###
+
+### 8. Transactional rollback demonstration: Insufficient stock rolls back entire order
+POST {{BaseUrl}}/api/orders
+Content-Type: application/json
+
+{
+  "customerName": "Test Rollback",
+  "customerEmail": "rollback@example.com",
+  "items": [
+    { "productId": 1, "quantity": 1 },
+    { "productId": 7, "quantity": 5 }
+  ]
+}
+
+###
+
+### 9. Transactional multi-table cancellation: Cancel order & restore stock
+POST {{BaseUrl}}/api/orders/1/cancel
+Accept: application/json
+
+###
+
+### 10. Disconnected read-heavy analytics: Multi-table DataSet summary (Output Cached)
+GET {{BaseUrl}}/api/reports/catalog-summary
+Accept: application/json
